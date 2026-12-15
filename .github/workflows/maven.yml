@@ -1,22 +1,15 @@
-# This workflow will build a Java project with Maven
-# For more information see: https://help.github.com/actions/language-and-framework-guides/building-and-testing-java-with-maven
-
 name: Java CI with Maven
-
 on:
-  push:
-    branches: [ master ]
-  pull_request:
-    branches: [ master ]
-
+  push: null
 jobs:
   build:
-
     runs-on: ubuntu-latest
     strategy:
       matrix:
-        java-version: [ 8, 11, 15 ]
-
+        java-version:
+        - 8
+        - 11
+        - 15
     steps:
     - uses: actions/checkout@v2
     - name: Set up Java ${{ matrix.java-version }}
@@ -24,18 +17,25 @@ jobs:
       with:
         java-version: ${{ matrix.java-version }}
     - name: Cache Maven packages
-      uses: actions/cache@v2
+      uses: actions/cache@v4
       with:
         path: ~/.m2
         key: ${{ runner.os }}-m2-${{ hashFiles('**/pom.xml') }}
-        restore-keys: ${{ runner.os }}-m2    
+        restore-keys: ${{ runner.os }}-m2
     - name: Build with Maven and Java ${{ matrix.java-version }}
       run: mvn -B package  --no-transfer-progress --file pom.xml
-    - name: Generate JaCoCo report ${{ matrix.java-version }}
-      run: mvn -B jacoco:report --no-transfer-progress --file pom.xml
-    - name: Upload coverage to Codecov
-      uses: codecov/codecov-action@v1
+    - name: Coveralls Parallel
+      uses: coverallsapp/github-action@master
       with:
-        flags: tests-java-${{ matrix.java-version }}
-        verbose: true
-
+        github-token: ${{ secrets.github_token }}
+        flag-name: run-java-${{ matrix.java-version }}
+        parallel: true
+  report-coverage:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+    - name: Coveralls Finished
+      uses: coverallsapp/github-action@master
+      with:
+        github-token: ${{ secrets.github_token }}
+        parallel-finished: true
